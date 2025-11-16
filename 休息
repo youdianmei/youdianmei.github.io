@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>休息小提醒 ✨</title>
+    <style>
+        body {
+            font-family: "Comic Sans MS", "微软雅黑", sans-serif;
+            background-color: #f0f8ff;
+            overflow: hidden;
+            margin: 0;
+        }
+
+        .popup {
+            position: absolute;
+            width: 320px;
+            height: 200px;
+            background-color: #ffccd5;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            padding: 10px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        .icon-container {
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .text {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .btn {
+            display: block;
+            margin: 0 auto;
+            padding: 8px 15px;
+            background-color: #ff80ab;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-family: "Comic Sans MS", sans-serif;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .exit-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        .exit-input {
+            width: 200px;
+            padding: 8px;
+            margin: 10px 0;
+            border: 2px solid #bbdefb;
+            border-radius: 5px;
+            font-family: "Comic Sans MS", sans-serif;
+        }
+
+        .exit-btn {
+            padding: 5px 15px;
+            margin: 0 5px;
+            background-color: #bbdefb;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: "Comic Sans MS", sans-serif;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 退出对话框 -->
+    <div class="exit-dialog hidden" id="exitDialog">
+        <p>🎈 休息密码</p>
+        <p>输入"我要摸鱼"就能停止打扰哦～</p>
+        <input type="text" class="exit-input" id="exitInput">
+        <button class="exit-btn" id="checkBtn">确认</button>
+    </div>
+
+    <script>
+        // 全局变量
+        let running = true;
+        const colors = ["#ffccd5", "#c8e6c9", "#bbdefb", "#fff9c4", "#e1bee7", "#b2ebf2", "#ffe0b2"];
+        const phrases = [
+            "📚 学习太久啦，眼睛要冒星星啦！",
+            "🐰 小兔子说：该蹦蹦跳跳休息啦～",
+            "😴 大脑打哈欠了，快给它放个假！",
+            "🍩 再学下去，零食都要生气了！",
+            "🎮 游戏在召唤你，就玩5分钟～",
+            "🐱 猫咪都睡够了，你还在卷？",
+            "🌈 抬头看看天，学习不差这一会儿～"
+        ];
+
+        // 创建卡通图标（SVG）
+        function createIcon() {
+            const iconType = ["rabbit", "cat", "star", "cake"][Math.floor(Math.random() * 4)];
+            let svg = "";
+
+            if (iconType === "rabbit") {
+                svg = `
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <ellipse cx="30" cy="40" rx="20" ry="20" fill="#fce4ec"/>
+                        <ellipse cx="30" cy="15" rx="10" ry="10" fill="#fce4ec"/>
+                        <circle cx="25" cy="15" r="2.5" fill="black"/>
+                        <circle cx="35" cy="15" r="2.5" fill="black"/>
+                        <ellipse cx="32" cy="22" rx="4.5" ry="2.5" fill="#ffccd5"/>
+                        <line x1="5" y1="30" x2="15" y2="25" stroke="#fce4ec" stroke-width="3"/>
+                        <line x1="45" y1="30" x2="55" y2="25" stroke="#fce4ec" stroke-width="3"/>
+                    </svg>
+                `;
+            } else if (iconType === "cat") {
+                svg = `
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <ellipse cx="30" cy="40" rx="20" ry="20" fill="#e1bee7"/>
+                        <ellipse cx="30" cy="15" rx="10" ry="10" fill="#e1bee7"/>
+                        <circle cx="25" cy="15" r="2.5" fill="black"/>
+                        <circle cx="35" cy="15" r="2.5" fill="black"/>
+                        <line x1="30" y1="25" x2="30" y2="30" stroke="black" stroke-width="2"/>
+                        <line x1="30" y1="30" x2="25" y2="35" stroke="black" stroke-width="1"/>
+                        <line x1="30" y1="30" x2="35" y2="35" stroke="black" stroke-width="1"/>
+                        <line x1="10" y1="25" x2="5" y2="20" stroke="black" stroke-width="2"/>
+                        <line x1="50" y1="25" x2="55" y2="20" stroke="black" stroke-width="2"/>
+                    </svg>
+                `;
+            } else if (iconType === "star") {
+                svg = `
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <polygon points="30,5 35,20 50,20 40,30 45,45 30,35 15,45 20,30 10,20 25,20" 
+                                 fill="#fff9c4" stroke="#ffd740" stroke-width="2"/>
+                    </svg>
+                `;
+            } else if (iconType === "cake") {
+                svg = `
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <rect x="20" y="30" width="20" height="20" fill="#bbdefb"/>
+                        <rect x="25" y="15" width="10" height="15" fill="#ffe0b2"/>
+                        <line x1="30" y1="10" x2="30" y2="15" stroke="#f44336" stroke-width="2"/>
+                        <circle cx="30" cy="7" r="2" fill="#ffecb3"/>
+                    </svg>
+                `;
+            }
+            return svg;
+        }
+
+        // 创建弹窗
+        function createPopup() {
+            if (!running) return;
+
+            const popup = document.createElement("div");
+            popup.className = "popup";
+            popup.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // 随机位置
+            const x = Math.random() * (window.innerWidth - 320);
+            const y = Math.random() * (window.innerHeight - 200);
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+
+            // 内容
+            popup.innerHTML = `
+                <div class="icon-container">${createIcon()}</div>
+                <div class="text">${phrases[Math.floor(Math.random() * phrases.length)]}</div>
+                <button class="btn">${["😜 听你的", "🥳 马上休", "🐾 好吧嘛"][Math.floor(Math.random() * 3)]}</button>
+            `;
+
+            document.body.appendChild(popup);
+
+            // 按钮点击关闭
+            popup.querySelector(".btn").addEventListener("click", () => {
+                closePopup(popup);
+            });
+
+            // 30%概率移动
+            if (Math.random() > 0.3) {
+                movePopup(popup);
+            }
+        }
+
+        // 移动弹窗
+        function movePopup(popup) {
+            if (!running) return;
+
+            const dx = [ -5, -3, 3, 5 ][Math.floor(Math.random() * 4)];
+            const dy = [ -5, -3, 3, 5 ][Math.floor(Math.random() * 4)];
+            
+            let x = parseFloat(popup.style.left);
+            let y = parseFloat(popup.style.top);
+
+            x = Math.max(0, Math.min(x + dx, window.innerWidth - 320));
+            y = Math.max(0, Math.min(y + dy, window.innerHeight - 200));
+
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+
+            requestAnimationFrame(() => movePopup(popup));
+        }
+
+        // 关闭弹窗（缩小动画）
+        function closePopup(popup) {
+            let size = 5;
+            const shrink = () => {
+                size--;
+                if (size <= 0) {
+                    popup.remove();
+                    return;
+                }
+                const w = 320 - (5 - size) * 30;
+                const h = 200 - (5 - size) * 20;
+                popup.style.width = `${w}px`;
+                popup.style.height = `${h}px`;
+                popup.style.left = `${parseFloat(popup.style.left) + 15}px`;
+                popup.style.top = `${parseFloat(popup.style.top) + 10}px`;
+                setTimeout(shrink, 30);
+            };
+            shrink();
+        }
+
+        // 退出检测
+        function checkExit() {
+            if (!running) return;
+
+            const dialog = document.getElementById("exitDialog");
+            const input = document.getElementById("exitInput");
+            const checkBtn = document.getElementById("checkBtn");
+
+            dialog.classList.remove("hidden");
+
+            checkBtn.onclick = () => {
+                if (input.value.trim() === "我要摸鱼") {
+                    running = false;
+                    dialog.classList.add("hidden");
+                    // 关闭所有弹窗
+                    document.querySelectorAll(".popup").forEach(p => p.remove());
+                    alert("🎉 摸鱼批准！\n去吧，皮卡丘！休息好了再学习～");
+                } else {
+                    alert("😜 不对哦\n再想想～ 是'我要摸鱼'啦！");
+                    input.value = "";
+                }
+            };
+
+            // 7秒后再次检测
+            setTimeout(() => {
+                if (running) {
+                    dialog.classList.add("hidden");
+                    setTimeout(checkExit, 7000);
+                }
+            }, 7000);
+        }
+
+        // 启动程序
+        function start() {
+            // 初始弹窗
+            createPopup();
+            // 定时创建新弹窗（4-9秒随机）
+            const interval = () => {
+                if (running) {
+                    setTimeout(() => {
+                        createPopup();
+                        interval();
+                    }, Math.random() * 5000 + 4000); // 4-9秒
+                }
+            };
+            interval();
+            // 启动退出检测
+            checkExit();
+        }
+
+        // 开始运行
+        start();
+    </script>
+</body>
+</html>
